@@ -12,6 +12,8 @@ Version 1.2.0
   * WIP - Ported from SDL2 to SDL3
     (For https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1158455)
 
+  * Dropped "embedded" version
+
 2025.01.30 (1.1.3)
   * Better drop-shadow effect on the vector lines
 

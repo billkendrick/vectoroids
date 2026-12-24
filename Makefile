@@ -15,28 +15,17 @@ BIN_PREFIX=$(PREFIX)/bin
 DATA_PREFIX=$(PREFIX)/share/vectoroids/
 JOY=YES
 TARGET_DEF=LINUX
-SDL_LIB=$(shell sdl3-config --libs) $(MIXER) -lSDL2_image
+SDL_LIB=$(shell pkg-config sdl3 --libs) $(MIXER) -lSDL3_image
 
 NOSOUNDFLAG=__SOUND
-MIXER=-lSDL2_mixer
+MIXER=-lSDL3_mixer
 
 CFLAGS=-Wall -Wno-long-long -pedantic -std=c99 -O2 \
-	$(shell sdl3-config --cflags) -D$(NOSOUNDFLAG) \
+	$(shell pkg-config sdl --cflags) -D$(NOSOUNDFLAG) \
 	-DDATA_PREFIX=\"$(DATA_PREFIX)\" -DJOY_$(JOY) -D$(TARGET_DEF)
 
 
 all:	vectoroids
-
-embedded:
-	make vectoroids TARGET_DEF=EMBEDDED MIXER= JOY=NO \
-		DATA_PREFIX=/opt/QtPalmtop/share/vectoroids/ \
-		SDL_LIB="/usr/local/arm/lib/libSDL_mixer.a /usr/local/arm/lib/libSDL.a -L/usr/local/arm/lib/ -lpthread -L/opt/Qtopia/sharp/lib -lqpe -lqte" \
-		CC=/usr/local/arm/bin/arm-linux-gcc
-	/usr/local/arm/bin/arm-linux-strip vectoroids
-
-
-emtest:
-	make vectoroids TARGET_DEF=EMBEDDED
 
 nosound:
 	make vectoroids MIXER= NOSOUNDFLAG=NOSOUND

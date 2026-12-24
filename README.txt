@@ -35,6 +35,8 @@ Installation Procedure:
 
         https://www.libsdl.org/
 
+    NOTE: This was built against SDL 3.4.22 and SDL_Mixer 3.2.6.
+
 
   Compilation:
   ------------

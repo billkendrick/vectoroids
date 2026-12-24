@@ -13,12 +13,7 @@
 
 #define VER_VERSION "1.2.0"
 #define VER_DATE "2026.12.24"
-
-#ifndef EMBEDDED
 #define STATE_FORMAT_VERSION "2025.01.24"
-#else
-#define STATE_FORMAT_VERSION "2025.01.24e"
-#endif
 
 
 #include <stdio.h>
@@ -26,9 +21,9 @@
 #include <string.h>
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
-#ifndef NOSOUND
+//#ifndef NOSOUND
 #include <SDL3_mixer/SDL_mixer.h>
-#endif
+//#endif
 
 
 #ifndef DATA_PREFIX
@@ -40,34 +35,19 @@
 
 #define NUM_BULLETS 3
 
-#ifndef EMBEDDED
 #define NUM_ASTEROIDS 20
 #define NUM_BITS 50
-#else
-#define NUM_ASTEROIDS 15
-#define NUM_BITS 25
-#endif
 
 #define AST_SIDES 6
-#ifndef EMBEDDED
 #define AST_RADIUS 10
 #define SHIP_RADIUS 20
-#else
-#define AST_RADIUS 7
-#define SHIP_RADIUS 12
-#endif
 
 #define ZOOM_START 40
 #define ONEUP_SCORE 10000
 #define FPS 50
 
-#ifndef EMBEDDED
 #define WIDTH 640
 #define HEIGHT 480
-#else
-#define WIDTH 240
-#define HEIGHT 320
-#endif
 
 
 Uint8 drawn_at[HEIGHT + 1][WIDTH + 1];
@@ -129,6 +109,8 @@ typedef struct color_type
 
 /* Data: */
 
+#ifndef NOSOUND
+
 enum
 {
   SND_BULLET,
@@ -159,6 +141,8 @@ char *sound_names[NUM_SOUNDS] = {
 
 char *mus_game_name = DATA_PREFIX "music/decision.s3m";
 
+#endif
+
 
 #ifdef JOY_YES
 #define JOY_A 0
@@ -177,8 +161,9 @@ SDL_Texture *bkgdTexture;
 SDL_Surface *screen;
 SDL_Texture *screenTexture;
 #ifndef NOSOUND
-Mix_Chunk *sounds[NUM_SOUNDS];
-Mix_Music *game_music;
+MIX_Mixer *mixer;
+MIX_Audio *sounds[NUM_SOUNDS];
+// MIX_Audio *game_music; // FIXME
 #endif
 #ifdef JOY_YES
 SDL_Joystick *js;
@@ -613,7 +598,8 @@ int main(int argc, char *argv[])
 #ifndef _WIN32
   /* snprintf(statefile, sizeof(statefile), "%s/.vectoroids-state",
      getenv("HOME")); */
-  snprintf(statefile, sizeof(statefile), "%s/.vectoroids-state", getenv("HOME"));
+  snprintf(statefile, sizeof(statefile), "%s/.vectoroids-state",
+           getenv("HOME"));
 #else
   snprintf(statefile, sizeof(statefile), "vectoroids-state.dat");
 #endif
@@ -799,14 +785,14 @@ int title(void)
 
     while (SDL_PollEvent(&event) > 0)
     {
-      if (event.type == SDL_QUIT)
+      if (event.type == SDL_EVENT_QUIT)
       {
         done = 1;
         quit = 1;
       }
-      else if (event.type == SDL_KEYDOWN)
+      else if (event.type == SDL_EVENT_KEY_DOWN)
       {
-        key = event.key.keysym.sym;
+        key = event.key.key;
 
         if (key == SDLK_SPACE || key == SDLK_RETURN)
         {
@@ -848,12 +834,12 @@ int title(void)
         }
       }
 #ifdef JOY_YES
-      else if (event.type == SDL_JOYBUTTONDOWN)
+      else if (event.type == SDL_EVENT_JOYSTICK_BUTTON_DOWN)
       {
         done = 1;
       }
 #endif
-      else if (event.type == SDL_MOUSEBUTTONDOWN)
+      else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
       {
         if (event.button.x >= (WIDTH - 50) / 2 &&
             event.button.x <= (WIDTH + 50) / 2 &&
@@ -874,7 +860,7 @@ int title(void)
           done = 1;
         }
       }
-      else if (event.type == SDL_MOUSEMOTION)
+      else if (event.type == SDL_EVENT_MOUSE_MOTION)
       {
         if (event.motion.x >= (WIDTH - 50) / 2 &&
             event.motion.x <= (WIDTH + 50) / 2 &&
@@ -946,7 +932,7 @@ int title(void)
 
     /* (Erase first) */
 
-    SDL_FillRect(screen, NULL, SDL_MapRGB(screen->format, 0, 0, 0));
+    SDL_FillSurfaceRect(screen, NULL, SDL_MapSurfaceRGB(screen, 0, 0, 0));
     memset(drawn_at, 0, sizeof(Uint8) * (HEIGHT + 1) * (WIDTH + 1));
 
 
@@ -981,11 +967,7 @@ int title(void)
       draw_centered_text("BY BILL KENDRICK", 140, 5, mkcolor(128, 128, 128));
       draw_centered_text("NEW BREED SOFTWARE", 155, 5, mkcolor(96, 96, 96));
 
-#ifndef EMBEDDED
       snprintf(str, sizeof(str), "VERSION %s   %s", VER_VERSION, VER_DATE);
-#else
-      snprintf(str, sizeof(str), "VER %s  %s", VER_VERSION, VER_DATE);
-#endif
       draw_centered_text(str, (HEIGHT - 20), 5, mkcolor(96, 96, 96));
 
       snprintf(str, sizeof(str), "HIGH %.6d", high);
@@ -1059,8 +1041,8 @@ int title(void)
     /* SDL_Flip(screen); *//* SDL1.2 method */
     SDL_UpdateTexture(screenTexture, NULL, screen->pixels, screen->pitch);
     SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, bkgdTexture, NULL, NULL);
-    SDL_RenderCopy(renderer, screenTexture, NULL, NULL);
+    SDL_RenderTexture(renderer, bkgdTexture, NULL, NULL);
+    SDL_RenderTexture(renderer, screenTexture, NULL, NULL);
     SDL_RenderPresent(renderer);
 
     now_time = SDL_GetTicks();
@@ -1168,7 +1150,7 @@ int game(void)
   /* Hide mouse cursor: */
 
   if (fullscreen)
-    SDL_ShowCursor(0);
+    SDL_HideCursor();
 
 
   /* Play music: */
@@ -1176,8 +1158,11 @@ int game(void)
 #ifndef NOSOUND
   if (use_sound)
   {
-    if (!Mix_PlayingMusic())
-      Mix_PlayMusic(game_music, -1);
+    // FIXME
+//    if (!MIX_PlayingMusic())
+//      MIX_SetTrackAudio(game_music);
+//      MIX_PlayTrack();
+//      // MIX_PlayMusic(game_music, -1);
   }
 #endif
 
@@ -1192,18 +1177,19 @@ int game(void)
 
     while (SDL_PollEvent(&event) > 0)
     {
-      if (event.type == SDL_QUIT)
+      if (event.type == SDL_EVENT_QUIT)
       {
         /* Quit! */
 
         done = 1;
         quit = 1;
       }
-      else if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP)
+      else if (event.type == SDL_EVENT_KEY_DOWN
+               || event.type == SDL_EVENT_KEY_UP)
       {
-        key = event.key.keysym.sym;
+        key = event.key.key;
 
-        if (event.type == SDL_KEYDOWN)
+        if (event.type == SDL_EVENT_KEY_DOWN)
         {
           if (key == SDLK_ESCAPE)
           {
@@ -1249,7 +1235,7 @@ int game(void)
             shift_pressed = 1;
           }
         }
-        else if (event.type == SDL_KEYUP)
+        else if (event.type == SDL_EVENT_KEY_UP)
         {
           /* Key release... */
 
@@ -1280,7 +1266,7 @@ int game(void)
         }
       }
 #ifdef JOY_YES
-      else if (event.type == SDL_JOYBUTTONDOWN && player_alive)
+      else if (event.type == SDL_EVENT_JOYSTICK_BUTTON_DOWN && player_alive)
       {
         if (event.jbutton.button == JOY_B)
         {
@@ -1299,7 +1285,7 @@ int game(void)
           shift_pressed = 1;
         }
       }
-      else if (event.type == SDL_JOYBUTTONUP)
+      else if (event.type == SDL_EVENT_JOYSTICK_BUTTON_UP)
       {
         if (event.jbutton.button == JOY_B)
         {
@@ -1321,7 +1307,7 @@ int game(void)
           shift_pressed = 0;
         }
       }
-      else if (event.type == SDL_JOYAXISMOTION)
+      else if (event.type == SDL_EVENT_JOYSTICK_AXIS_MOTION)
       {
         if (event.jaxis.axis == JOY_X)
         {
@@ -1343,7 +1329,7 @@ int game(void)
         }
       }
 #endif
-      else if (event.type == SDL_MOUSEMOTION)
+      else if (event.type == SDL_EVENT_MOUSE_MOTION)
       {
         tap_area_brightness = 255;
 
@@ -1352,7 +1338,7 @@ int game(void)
                                     &left_pressed, &right_pressed,
                                     &up_pressed, &fire_pressed);
       }
-      else if (event.type == SDL_MOUSEBUTTONDOWN)
+      else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
       {
         tap_area_brightness = 255;
 
@@ -1360,7 +1346,7 @@ int game(void)
                                   &left_pressed, &right_pressed, &up_pressed,
                                   &fire_pressed);
       }
-      else if (event.type == SDL_MOUSEBUTTONUP)
+      else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
       {
         left_pressed = 0;
         right_pressed = 0;
@@ -1409,13 +1395,9 @@ int game(void)
 #ifndef NOSOUND
       if (use_sound)
       {
-        if (!Mix_Playing(CHAN_THRUST))
+        if (!MIX_TrackPlaying(CHAN_THRUST))
         {
-#ifndef EMBEDDED
-          Mix_PlayChannel(CHAN_THRUST, sounds[SND_THRUST], -1);
-#else
-          Mix_PlayChannel(-1, sounds[SND_THRUST], 0);
-#endif
+          MIX_PlayChannel(CHAN_THRUST, sounds[SND_THRUST], -1);
         }
       }
 #endif
@@ -1436,11 +1418,9 @@ int game(void)
 #ifndef NOSOUND
       if (use_sound)
       {
-        if (Mix_Playing(CHAN_THRUST))
+        if (MIX_Playing(CHAN_THRUST))
         {
-#ifndef EMBEDDED
-          Mix_HaltChannel(CHAN_THRUST);
-#endif
+          MIX_HaltChannel(CHAN_THRUST);
         }
       }
 #endif
@@ -1679,11 +1659,9 @@ int game(void)
 #ifndef NOSOUND
           if (use_sound)
           {
-            if (Mix_Playing(CHAN_THRUST))
+            if (MIX_Playing(CHAN_THRUST))
             {
-#ifndef EMBEDDED
-              Mix_HaltChannel(CHAN_THRUST);
-#endif
+              MIX_HaltChannel(CHAN_THRUST);
             }
           }
 #endif
@@ -1698,7 +1676,7 @@ int game(void)
               playsound(SND_GAMEOVER);
               playsound(SND_GAMEOVER);
               playsound(SND_GAMEOVER);
-              /* Mix_PlayChannel(CHAN_THRUST,
+              /* MIX_PlayChannel(CHAN_THRUST,
                  sounds[SND_GAMEOVER], 0); */
             }
 #endif
@@ -1769,30 +1747,18 @@ int game(void)
 
     /* Draw score: */
 
-#ifndef EMBEDDED
     snprintf(str, sizeof(str), "SCORE %.6d", score);
     draw_text(str, 3, 3, 14, mkcolor(255, 255, 255));
     draw_text(str, 4, 4, 14, mkcolor(255, 255, 255));
-#else
-    snprintf(str, sizeof(str), "%.6d", score);
-    draw_text(str, 3, 3, 10, mkcolor(255, 255, 255));
-    draw_text(str, 4, 4, 10, mkcolor(255, 255, 255));
-#endif
 
 
     /* Level: */
 
-#ifndef EMBEDDED
     snprintf(str, sizeof(str), "LEVEL %d", level);
     draw_text(str, (WIDTH - strlen(str) * 14) / 2, 3, 14,
               mkcolor(255, 255, 255));
     draw_text(str, (WIDTH - strlen(str) * 14) / 2 + 1, 4, 14,
               mkcolor(255, 255, 255));
-#else
-    snprintf(str, sizeof(str), "%d", level);
-    draw_text(str, (WIDTH - 14) / 2, 3, 10, mkcolor(255, 255, 255));
-    draw_text(str, (WIDTH - 14) / 2 + 1, 4, 10, mkcolor(255, 255, 255));
-#endif
 
 
     /* Draw lives: */
@@ -1865,17 +1831,9 @@ int game(void)
 
       if (up_pressed)
       {
-#ifndef EMBEDDED
         draw_segment(0, 0, mkcolor(255, 255, 255),
                      (rand() % 20), 180, mkcolor(255, 0, 0),
                      x >> 4, y >> 4, angle);
-#else
-        i = (rand() % 128) + 128;
-
-        draw_segment(0, 0, mkcolor(255, i, i),
-                     (rand() % 20), 180, mkcolor(255, i, i),
-                     x >> 4, y >> 4, angle);
-#endif
       }
     }
 
@@ -1941,15 +1899,9 @@ int game(void)
       if ((counter % 2) == 0)
         text_zoom--;
 
-#ifndef EMBEDDED
       draw_text(zoom_str, (WIDTH - (strlen(zoom_str) * text_zoom)) / 2,
                 (HEIGHT - text_zoom) / 2,
                 text_zoom, mkcolor(text_zoom * (256 / ZOOM_START), 0, 0));
-#else
-      draw_text(zoom_str, (WIDTH - (strlen(zoom_str) * text_zoom)) / 2,
-                (HEIGHT - text_zoom) / 2,
-                text_zoom, mkcolor(text_zoom * (256 / ZOOM_START), 128, 128));
-#endif
     }
 
 
@@ -1990,8 +1942,8 @@ int game(void)
     /* SDL_Flip(screen); *//* SDL1.2 method */
     SDL_UpdateTexture(screenTexture, NULL, screen->pixels, screen->pitch);
     SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, bkgdTexture, NULL, NULL);
-    SDL_RenderCopy(renderer, screenTexture, NULL, NULL);
+    SDL_RenderTexture(renderer, bkgdTexture, NULL, NULL);
+    SDL_RenderTexture(renderer, screenTexture, NULL, NULL);
     SDL_RenderPresent(renderer);
 
     now_time = SDL_GetTicks();
@@ -2015,7 +1967,7 @@ int game(void)
   /* Display mouse cursor: */
 
   if (fullscreen)
-    SDL_ShowCursor(1);
+    SDL_ShowCursor();
 
 
   return (quit);
@@ -2125,7 +2077,7 @@ void setup(int argc, char *argv[])
 
   /* Init SDL video: */
 
-  if (SDL_Init(SDL_INIT_VIDEO) < 0)
+  if (!SDL_Init(SDL_INIT_VIDEO))
   {
     fprintf(stderr,
             "\nError: I could not initialize video!\n"
@@ -2140,7 +2092,7 @@ void setup(int argc, char *argv[])
 #ifdef JOY_YES
   use_joystick = 1;
 
-  if (SDL_Init(SDL_INIT_JOYSTICK) < 0)
+  if (!SDL_Init(SDL_INIT_JOYSTICK))
   {
     fprintf(stderr,
             "\nWarning: I could not initialize joystick.\n"
@@ -2151,9 +2103,13 @@ void setup(int argc, char *argv[])
   }
   else
   {
+    int num_joysticks;
+    SDL_JoystickID *joysticks;
+
     /* Look for joysticks: */
 
-    if (SDL_NumJoysticks() <= 0)
+    joysticks = SDL_GetJoysticks(&num_joysticks);
+    if (!joysticks)
     {
       fprintf(stderr, "\nWarning: No joysticks available.\n");
 
@@ -2163,7 +2119,7 @@ void setup(int argc, char *argv[])
     {
       /* Open joystick: */
 
-      js = SDL_JoystickOpen(0);
+      js = SDL_OpenJoystick(0);
 
       if (js == NULL)
       {
@@ -2178,7 +2134,7 @@ void setup(int argc, char *argv[])
       {
         /* Check for proper stick configuration: */
 
-        if (SDL_JoystickNumAxes(js) < 2)
+        if (SDL_GetNumJoystickAxes(js) < 2)
         {
           fprintf(stderr, "\nWarning: Joystick doesn't have enough axes!\n");
 
@@ -2186,7 +2142,7 @@ void setup(int argc, char *argv[])
         }
         else
         {
-          if (SDL_JoystickNumButtons(js) < 2)
+          if (SDL_GetNumJoystickButtons(js) < 2)
           {
             fprintf(stderr,
                     "\nWarning: Joystick doesn't have enough " "buttons!\n");
@@ -2206,7 +2162,7 @@ void setup(int argc, char *argv[])
 
   if (fullscreen)
   {
-    set_vid_mode(SDL_WINDOW_FULLSCREEN_DESKTOP);
+    set_vid_mode(SDL_WINDOW_FULLSCREEN);
 
     if (screen == NULL)
     {
@@ -2236,7 +2192,6 @@ void setup(int argc, char *argv[])
 
   /* Load background image: */
 
-#ifndef EMBEDDED
   tmp = IMG_Load(DATA_PREFIX "images/redspot.jpg");
 
   if (tmp == NULL)
@@ -2249,7 +2204,7 @@ void setup(int argc, char *argv[])
     exit(1);
   }
 
-  bkgd = SDL_ConvertSurfaceFormat(tmp, SDL_PIXELFORMAT_RGB888, 0);
+  bkgd = SDL_ConvertSurface(tmp, SDL_PIXELFORMAT_XRGB8888);
   if (bkgd == NULL)
   {
     fprintf(stderr,
@@ -2261,35 +2216,7 @@ void setup(int argc, char *argv[])
   }
   bkgdTexture = SDL_CreateTextureFromSurface(renderer, bkgd);
 
-  SDL_FreeSurface(tmp);
-
-#else
-
-  tmp = SDL_LoadBMP(DATA_PREFIX "images/redspot-e.bmp");
-
-  if (tmp == NULL)
-  {
-    fprintf(stderr,
-            "\nError: I could not open the background image:\n"
-            DATA_PREFIX "images/redspot-e.bmp\n"
-            "The Simple DirectMedia error that occured was:\n"
-            "%s\n\n", SDL_GetError());
-    exit(1);
-  }
-
-  bkgd = SDL_DisplayFormat(tmp);
-  if (bkgd == NULL)
-  {
-    fprintf(stderr,
-            "\nError: I couldn't convert the background image"
-            "to the display format!\n"
-            "The Simple DirectMedia error that occured was:\n"
-            "%s\n\n", SDL_GetError());
-    exit(1);
-  }
-
-  SDL_FreeSurface(tmp);
-#endif
+  SDL_DestroySurface(tmp);
 
 
 #ifndef NOSOUND
@@ -2297,14 +2224,25 @@ void setup(int argc, char *argv[])
 
   if (use_sound)
   {
-    if (Mix_OpenAudio(22050, AUDIO_S16, 2, 512) < 0)
+    if (!MIX_Init())
     {
       fprintf(stderr,
-              "\nWarning: I could not set up audio for 22050 Hz "
-              "16-bit stereo.\n"
+              "\nWarning: MIX_Init() failed.\n"
               "The Simple DirectMedia error that occured was:\n"
               "%s\n\n", SDL_GetError());
       use_sound = FALSE;
+    }
+    else
+    {
+      mixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, NULL);
+      if (mixer == NULL)
+      {
+        fprintf(stderr,
+                "\nWarning: MIX_CreateMixerDevice() failed.\n"
+                "The Simple DirectMedia error that occured was:\n"
+                "%s\n\n", SDL_GetError());
+        use_sound = FALSE;
+      }
     }
   }
 
@@ -2315,7 +2253,7 @@ void setup(int argc, char *argv[])
   {
     for (i = 0; i < NUM_SOUNDS; i++)
     {
-      sounds[i] = Mix_LoadWAV(sound_names[i]);
+      sounds[i] = MIX_LoadAudio(mixer, sound_names[i], true);
       if (sounds[i] == NULL)
       {
         fprintf(stderr,
@@ -2327,8 +2265,9 @@ void setup(int argc, char *argv[])
       }
     }
 
-
-    game_music = Mix_LoadMUS(mus_game_name);
+/*
+ * FIXME
+    game_music = MIX_LoadMUS(mus_game_name);
     if (game_music == NULL)
     {
       fprintf(stderr,
@@ -2338,6 +2277,7 @@ void setup(int argc, char *argv[])
               "%s\n\n", mus_game_name, SDL_GetError());
       exit(1);
     }
+*/
   }
 #endif
 
@@ -2350,7 +2290,6 @@ void setup(int argc, char *argv[])
 
 void seticon(void)
 {
-#ifndef EMBEDDED
   SDL_Surface *icon;
 
 
@@ -2373,8 +2312,7 @@ void seticon(void)
 
   /* Free icon surface: */
 
-  SDL_FreeSurface(icon);
-#endif
+  SDL_DestroySurface(icon);
 }
 
 
@@ -2456,10 +2394,7 @@ void sdl_drawline(int x1, int y1, color_type c1,
                   int x2, int y2, color_type c2)
 {
   int dx, dy;
-#ifndef EMBEDDED
   float cr, cg, cb, rd, gd, bd;
-#endif
-  float m, b;
 
 
   if (clip(&x1, &y1, &x2, &y2))
@@ -2477,7 +2412,6 @@ void sdl_drawline(int x1, int y1, color_type c1,
       else
         dx = -1;
 
-#ifndef EMBEDDED
       cr = c1.r;
       cg = c1.g;
       cb = c1.b;
@@ -2485,29 +2419,21 @@ void sdl_drawline(int x1, int y1, color_type c1,
       rd = (float) (c2.r - c1.r) / (float) (x2 - x1) * dx;
       gd = (float) (c2.g - c1.g) / (float) (x2 - x1) * dx;
       bd = (float) (c2.b - c1.b) / (float) (x2 - x1) * dx;
-#endif
 
       while (x1 != x2)
       {
         y1 = m * x1 + b;
         y2 = m * (x1 + dx) + b;
 
-#ifndef EMBEDDED
         drawvertline(x1, y1, mkcolor(cr, cg, cb),
                      y2, mkcolor(cr + rd, cg + gd, cb + bd));
-#else
-        drawvertline(x1, y1, mkcolor(c1.r, c1.g, c1.b),
-                     y2, mkcolor(c1.r, c1.g, c1.b));
-#endif
 
         x1 = x1 + dx;
 
 
-#ifndef EMBEDDED
         cr = cr + rd;
         cg = cg + gd;
         cb = cb + bd;
-#endif
       }
     }
     else
@@ -2520,8 +2446,6 @@ void sdl_drawline(int x1, int y1, color_type c1,
 
 int clip(int *x1, int *y1, int *x2, int *y2)
 {
-#ifndef EMBEDDED
-
   float fx1, fx2, fy1, fy2, tmp;
   float m;
   unsigned char code1, code2;
@@ -2621,17 +2545,6 @@ int clip(int *x1, int *y1, int *x2, int *y2)
   *y2 = (int) fy2;
 
   return (draw);
-#else
-
-  if (*x1 < 0 || *x1 >= WIDTH ||
-      *y1 < 0 || *y1 >= HEIGHT ||
-      *x2 < 0 || *x2 >= WIDTH || *y2 < 0 || *y2 >= HEIGHT)
-    return FALSE;
-  else
-    return TRUE;
-
-
-#endif
 }
 
 
@@ -2662,11 +2575,7 @@ unsigned char encode(float x, float y)
 void drawvertline(int x, int y1, color_type c1, int y2, color_type c2)
 {
   int tmp, dy;
-#ifndef EMBEDDED
   float cr, cg, cb, rd, gd, bd;
-#else
-  int cr, cg, cb;
-#endif
 
   if (y1 > y2)
   {
@@ -2674,7 +2583,6 @@ void drawvertline(int x, int y1, color_type c1, int y2, color_type c2)
     y1 = y2;
     y2 = tmp;
 
-#ifndef EMBEDDED
     tmp = c1.r;
     c1.r = c2.r;
     c2.r = tmp;
@@ -2686,14 +2594,12 @@ void drawvertline(int x, int y1, color_type c1, int y2, color_type c2)
     tmp = c1.b;
     c1.b = c2.b;
     c2.b = tmp;
-#endif
   }
 
   cr = c1.r;
   cg = c1.g;
   cb = c1.b;
 
-#ifndef EMBEDDED
   if (y1 != y2)
   {
     rd = (float) (c2.r - c1.r) / (float) (y2 - y1);
@@ -2706,7 +2612,6 @@ void drawvertline(int x, int y1, color_type c1, int y2, color_type c2)
     gd = 0;
     bd = 0;
   }
-#endif
 
   for (dy = y1; dy <= y2; dy++)
   {
@@ -2717,11 +2622,9 @@ void drawvertline(int x, int y1, color_type c1, int y2, color_type c2)
                                        (Uint8) cr, (Uint8) cg, (Uint8) cb));
     drawn_at[dy][x] = 1;
 
-#ifndef EMBEDDED
     cr = cr + rd;
     cg = cg + gd;
     cb = cb + bd;
-#endif
   }
 }
 
@@ -2812,11 +2715,7 @@ int add_bullet(int x, int y, int a, int xm, int ym)
 
   if (found != -1)
   {
-#ifndef EMBEDDED
     bullets[found].timer = 50;
-#else
-    bullets[found].timer = 30;
-#endif
 
     bullets[found].x = x;
     bullets[found].y = y;
@@ -2915,11 +2814,7 @@ void draw_asteroid(int size, int x, int y, int angle, shape_type *shape)
   int i, b1, b2;
   int div;
 
-#ifndef EMBEDDED
   div = 240;
-#else
-  div = 120;
-#endif
 
   for (i = 0; i < AST_SIDES - 1; i++)
   {
@@ -2946,26 +2841,22 @@ void draw_asteroid(int size, int x, int y, int angle, shape_type *shape)
 
 void playsound(int snd)
 {
+#ifndef NOSOUND
   int which;
-#ifndef EMBEDDED
   int i;
 #endif
 
 #ifndef NOSOUND
   if (use_sound)
   {
-#ifdef EMBEDDED
-    which = -1;
-#else
     which = (rand() % 3) + CHAN_THRUST;
     for (i = CHAN_THRUST; i < 4; i++)
     {
-      if (!Mix_Playing(i))
+      if (!MIX_Playing(i))
         which = i;
     }
-#endif
 
-    Mix_PlayChannel(which, sounds[snd], 0);
+    MIX_PlayChannel(which, sounds[snd], 0);
   }
 #endif
 }
@@ -3112,19 +3003,11 @@ void reset_level(void)
 
   for (i = 0; i < (level + 1) && i < 10; i++)
   {
-#ifndef EMBEDDED
     add_asteroid( /* x */ (rand() % 40) + ((WIDTH - 40) * (rand() % 2)),
                  /* y */ (rand() % HEIGHT),
                  /* xm */ (rand() % 9) - 4,
                  /* ym */ ((rand() % 9) - 4) * 4,
                  /* size */ (rand() % 3) + 2);
-#else
-    add_asteroid( /* x */ (rand() % WIDTH),
-                 /* y */ (rand() % 40) + ((HEIGHT - 40) * (rand() % 2)),
-                 /* xm */ ((rand() % 9) - 4) * 4,
-                 /* ym */ (rand() % 9) - 4,
-                 /* size */ (rand() % 3) + 2);
-#endif
   }
 
 
