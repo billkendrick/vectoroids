@@ -4,9 +4,9 @@
 
 # by Bill Kendrick
 # bill@newbreedsoftware.com
-# http://www.newbreedsoftware.com/vectoroids/
+# https://www.newbreedsoftware.com/vectoroids/
 
-# November 30, 2001 - January 25, 2025
+# November 30, 2001 - December 24, 2026
 
 
 PREFIX=/usr/local
@@ -15,13 +15,13 @@ BIN_PREFIX=$(PREFIX)/bin
 DATA_PREFIX=$(PREFIX)/share/vectoroids/
 JOY=YES
 TARGET_DEF=LINUX
-SDL_LIB=$(shell sdl2-config --libs) $(MIXER) -lSDL2_image
+SDL_LIB=$(shell sdl3-config --libs) $(MIXER) -lSDL2_image
 
 NOSOUNDFLAG=__SOUND
 MIXER=-lSDL2_mixer
 
 CFLAGS=-Wall -Wno-long-long -pedantic -std=c99 -O2 \
-	$(shell sdl2-config --cflags) -D$(NOSOUNDFLAG) \
+	$(shell sdl3-config --cflags) -D$(NOSOUNDFLAG) \
 	-DDATA_PREFIX=\"$(DATA_PREFIX)\" -DJOY_$(JOY) -D$(TARGET_DEF)
 
 

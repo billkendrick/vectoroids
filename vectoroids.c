@@ -6,13 +6,13 @@
   
   by Bill Kendrick
   bill@newbreedsoftware.com
-  http://www.newbreedsoftware.com/vectoroids/
+  https://www.newbreedsoftware.com/vectoroids/
   
-  November 30, 2001 - January 30, 2025
+  November 30, 2001 - December 24, 2026
 */
 
-#define VER_VERSION "1.1.3"
-#define VER_DATE "2025.01.30"
+#define VER_VERSION "1.2.0"
+#define VER_DATE "2026.12.24"
 
 #ifndef EMBEDDED
 #define STATE_FORMAT_VERSION "2025.01.24"
@@ -24,10 +24,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
+#include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
 #ifndef NOSOUND
-#include <SDL2/SDL_mixer.h>
+#include <SDL3_mixer/SDL_mixer.h>
 #endif
 
 

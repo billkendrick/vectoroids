@@ -4,11 +4,11 @@ README.txt for "Vectoroids"
 
 by Bill Kendrick
 bill@newbreedsoftware.com
-http://www.newbreedsoftware.com/vectoroids/
+https://www.newbreedsoftware.com/vectoroids/
 
-November 30, 2001 - January 25, 2025
+November 30, 2001 - December 24, 2026
 
-Version 1.1.2
+Version 1.2.0
 
 
 About:
@@ -27,8 +27,8 @@ Installation Procedure:
   Requirements:
   -------------
     "Vectoroids" uses the Simple DirectMedia Layer multimedia library,
-    version 2 (aka "SDL2"), as well as two helper libraries:
-    "SDL2_image" and, optionally (for music and sound) "SDL2_mixer".
+    version 3 (aka "SDL3"), as well as two helper libraries:
+    "SDL3_image" and, optionally (for music and sound) "SDL3_mixer".
 
 
     All three of these are available from the official SDL website:
@@ -245,16 +245,16 @@ Credits:
 --------
   Programming:
   ------------
-    Original "Agendaroids":
+    Original X-Window "Agendaroids":
       by Bill Kendrick
       bill@newbreedsoftware.com
       May 21, 2001 - October 9, 2001  (version of code-base used)
-      http://www.newbreedsoftware.com/agendaroids/
+      https://www.newbreedsoftware.com/agendaroids/
 
-    SDL Port:
+    Original SDL 1.2 Port, "Vectoroids":
       by Bill Kendrick
       November 30, 2001 - December 1, 2001
-      http://www.newbreedsoftware.com/vectoroids/
+      https://www.newbreedsoftware.com/vectoroids/
 
   Graphics:
   ---------
@@ -263,7 +263,7 @@ Credits:
       Photo taken on February 25, 1979
       http://nssdc.gsfc.nasa.gov/photo_gallery/photogallery-jupiter.html
       Photo ID: P-2115
-      (Manipulated using The Gimp; http://www.gimp.org/ )
+      (Manipulated using The Gimp; https://gimp.org/)
 
     Game Icon:
       Bill Kendrick
@@ -272,7 +272,7 @@ Credits:
   -------
     Obtained from various free sound-effect archives on the web.
     (Some effects altered using Sox, by Chris Bagwell;
-    http://home.sprynet.com/~cbagwell/sox.html )
+    https://sourceforge.net/projects/sox/)
 
   Music:
   ------
