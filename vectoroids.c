@@ -109,8 +109,6 @@ typedef struct color_type
 
 /* Data: */
 
-#ifndef NOSOUND
-
 enum
 {
   SND_BULLET,
@@ -125,6 +123,8 @@ enum
   NUM_SOUNDS
 };
 
+#ifndef NOSOUND
+
 char *sound_names[NUM_SOUNDS] = {
   DATA_PREFIX "sounds/bullet.wav",
   DATA_PREFIX "sounds/ast1.wav",
@@ -137,11 +137,11 @@ char *sound_names[NUM_SOUNDS] = {
   DATA_PREFIX "sounds/extralife.wav"
 };
 
-#define CHAN_THRUST 0
-
 char *mus_game_name = DATA_PREFIX "music/decision.s3m";
 
 #endif
+
+#define CHAN_THRUST 0
 
 
 #ifdef JOY_YES
@@ -551,7 +551,7 @@ void sdl_drawline(int x1, int y1, color_type c1,
                   int x2, int y2, color_type c2);
 unsigned char encode(float x, float y);
 void drawvertline(int x, int y1, color_type c1, int y2, color_type c2);
-void putpixel(SDL_Surface * surface, int x, int y, Uint32 pixel);
+void putpixel(SDL_Surface * surface, int x, int y, Uint8 r, Uint8 g, Uint8 b);
 void draw_segment(int r1, int a1,
                   color_type c1,
                   int r2, int a2, color_type c2, int cx, int cy, int ang);
@@ -571,6 +571,13 @@ void show_version(void);
 void show_usage(FILE * f, char *prg);
 void set_vid_mode(unsigned flags);
 void draw_centered_text(char *str, int y, int s, color_type c);
+
+
+SDL_Surface *SDL_CreateRGBSurface(Uint32 flags, int width, int height, int depth, Uint32 Rmask, Uint32 Gmask, Uint32 Bmask, Uint32 Amask)
+{
+    return SDL_CreateSurface(width, height,
+            SDL_GetPixelFormatForMasks(depth, Rmask, Gmask, Bmask, Amask));
+}
 
 
 /* --- MAIN --- */
@@ -1038,7 +1045,6 @@ int title(void)
 
     /* Flush and pause! */
 
-    /* SDL_Flip(screen); *//* SDL1.2 method */
     SDL_UpdateTexture(screenTexture, NULL, screen->pixels, screen->pitch);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, bkgdTexture, NULL, NULL);
@@ -1939,7 +1945,6 @@ int game(void)
 
     /* Flush and pause! */
 
-    /* SDL_Flip(screen); *//* SDL1.2 method */
     SDL_UpdateTexture(screenTexture, NULL, screen->pixels, screen->pitch);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, bkgdTexture, NULL, NULL);
@@ -2395,6 +2400,7 @@ void sdl_drawline(int x1, int y1, color_type c1,
 {
   int dx, dy;
   float cr, cg, cb, rd, gd, bd;
+  float m, b;
 
 
   if (clip(&x1, &y1, &x2, &y2))
@@ -2616,10 +2622,9 @@ void drawvertline(int x, int y1, color_type c1, int y2, color_type c2)
   for (dy = y1; dy <= y2; dy++)
   {
     if (drawn_at[dy + 1][x + 1] == 0)
-      putpixel(screen, x + 1, dy + 1, SDL_MapRGB(screen->format, 0, 0, 0));
+      putpixel(screen, x + 1, dy + 1, 0, 0, 0);
 
-    putpixel(screen, x, dy, SDL_MapRGB(screen->format,
-                                       (Uint8) cr, (Uint8) cg, (Uint8) cb));
+    putpixel(screen, x, dy, (Uint8) cr, (Uint8) cg, (Uint8) cb);
     drawn_at[dy][x] = 1;
 
     cr = cr + rd;
@@ -2631,55 +2636,13 @@ void drawvertline(int x, int y1, color_type c1, int y2, color_type c2)
 
 /* Draw a single pixel into the surface: */
 
-void putpixel(SDL_Surface *surface, int x, int y, Uint32 pixel)
+void putpixel(SDL_Surface *surface, int x, int y, Uint8 r, Uint8 g, Uint8 b)
 {
-  int bpp;
-  Uint8 *p;
-
-
   /* Assuming the X/Y values are within the bounds of this surface... */
 
   if (x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT)
   {
-    /* Determine bytes-per-pixel for the surface in question: */
-
-    bpp = surface->format->BytesPerPixel;
-
-
-    /* Set a pointer to the exact location in memory of the pixel
-       in question: */
-
-    p = (((Uint8 *) surface->pixels) +  /* Start at beginning of RAM */
-         (y * surface->pitch) + /* Go down Y lines */
-         (x * bpp));            /* Go in X pixels */
-
-
-    /* Set the (correctly-sized) piece of data in the surface's RAM
-       to the pixel value sent in: */
-
-    if (bpp == 1)
-      *p = pixel;
-    else if (bpp == 2)
-      *(Uint16 *) p = pixel;
-    else if (bpp == 3)
-    {
-      if (SDL_BYTEORDER == SDL_BIG_ENDIAN)
-      {
-        p[0] = (pixel >> 16) & 0xff;
-        p[1] = (pixel >> 8) & 0xff;
-        p[2] = pixel & 0xff;
-      }
-      else
-      {
-        p[0] = pixel & 0xff;
-        p[1] = (pixel >> 8) & 0xff;
-        p[2] = (pixel >> 16) & 0xff;
-      }
-    }
-    else if (bpp == 4)
-    {
-      *(Uint32 *) p = pixel;
-    }
+    SDL_WriteSurfacePixelFloat(surface, x, y, r, g, b, SDL_ALPHA_OPAQUE);
   }
 }
 
@@ -3043,10 +3006,8 @@ void set_vid_mode(unsigned flags)
   /* Prefer 16bpp, but also prefer native modes to emulated 16bpp. */
 
   snprintf(str, sizeof(str), "Vectorids %s", VER_VERSION);
-  window = SDL_CreateWindow(str,
-                            SDL_WINDOWPOS_UNDEFINED,
-                            SDL_WINDOWPOS_UNDEFINED, WIDTH, HEIGHT, flags);
-  renderer = SDL_CreateRenderer(window, -1, 0);
+  window = SDL_CreateWindow(str, WIDTH, HEIGHT, flags);
+  renderer = SDL_CreateRenderer(window, NULL);
   screen = SDL_CreateRGBSurface(0, WIDTH, HEIGHT, 32,
                                 0x00FF0000,
                                 0x0000FF00, 0x000000FF, 0xFF000000);
