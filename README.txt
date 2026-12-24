@@ -18,8 +18,9 @@ About:
   "Agendaroids," an X-Window game written for the Agenda VR3 Linux-based PDA
   written by the same author.
 
-  (This game is being entered into the "SDL Game Under 1 Megabyte" contest
-  held by No Starch Press / Loki Entertainment Software in late 2001.)
+  (This game was entered into the "SDL Game Under 1 Megabyte" contest held by
+  No Starch Press / Loki Entertainment Software in late 2001, and was awarded
+  3rd place!  See https://newbreedsoftware.com/vectoroids/reviews/)
 
 
 Installation Procedure:
@@ -257,6 +258,18 @@ Credits:
       by Bill Kendrick
       November 30, 2001 - December 1, 2001
       https://www.newbreedsoftware.com/vectoroids/
+
+    SDL 2.0 Port (for Emscripten target)
+      by "midzer" for his Emscripten build
+      November 2023
+      https://github.com/midzer/vectoroids/blob/emscripten
+
+    SDL 3.0 Port
+      by Bill Kendrick
+      bill@newbreedsoftware.com
+      December 24, 2026
+      https://www.newbreedsoftware.com/vectoroids/
+
 
   Graphics:
   ---------

@@ -9,7 +9,8 @@ December 24, 2026
 Version 1.2.0
 
 2026.12.24 (1.2.0)
-  * WIP - Ported from SDL2 to SDL3
+  * Ported from SDL2, SDL2_Image, and SDL2_Mixer to
+    SDL3, SDL3_Image, and SDL3_Mixer (specifically, 3.2.6)
     (For https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1158455)
 
   * Dropped "embedded" version

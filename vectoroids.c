@@ -139,9 +139,9 @@ char *sound_names[NUM_SOUNDS] = {
 
 char *mus_game_name = DATA_PREFIX "music/decision.s3m";
 
+SDL_PropertiesID mix_opts_forever = 0;
 #endif
 
-#define CHAN_THRUST 0
 
 
 #ifdef JOY_YES
@@ -163,7 +163,9 @@ SDL_Texture *screenTexture;
 #ifndef NOSOUND
 MIX_Mixer *mixer;
 MIX_Audio *sounds[NUM_SOUNDS];
-// MIX_Audio *game_music; // FIXME
+MIX_Track *track_thrust;
+MIX_Audio *game_music; // FIXME
+MIX_Track *track_music;
 #endif
 #ifdef JOY_YES
 SDL_Joystick *js;
@@ -1164,14 +1166,12 @@ int game(void)
 #ifndef NOSOUND
   if (use_sound)
   {
-    // FIXME
-//    if (!MIX_PlayingMusic())
-//      MIX_SetTrackAudio(game_music);
-//      MIX_PlayTrack();
-//      // MIX_PlayMusic(game_music, -1);
+    if (!MIX_TrackPlaying(track_music)) {
+      MIX_SetTrackAudio(track_music, game_music);
+      MIX_PlayTrack(track_music, mix_opts_forever);
+    }
   }
 #endif
-
 
   do
   {
@@ -1401,9 +1401,9 @@ int game(void)
 #ifndef NOSOUND
       if (use_sound)
       {
-        if (!MIX_TrackPlaying(CHAN_THRUST))
+        if (!MIX_TrackPlaying(track_thrust))
         {
-          MIX_PlayChannel(CHAN_THRUST, sounds[SND_THRUST], -1);
+          MIX_PlayTrack(track_thrust, mix_opts_forever);
         }
       }
 #endif
@@ -1424,10 +1424,7 @@ int game(void)
 #ifndef NOSOUND
       if (use_sound)
       {
-        if (MIX_Playing(CHAN_THRUST))
-        {
-          MIX_HaltChannel(CHAN_THRUST);
-        }
+        MIX_StopTrack(track_thrust, 0);
       }
 #endif
     }
@@ -1665,10 +1662,7 @@ int game(void)
 #ifndef NOSOUND
           if (use_sound)
           {
-            if (MIX_Playing(CHAN_THRUST))
-            {
-              MIX_HaltChannel(CHAN_THRUST);
-            }
+            MIX_StopTrack(track_thrust, 0);
           }
 #endif
 
@@ -1682,8 +1676,6 @@ int game(void)
               playsound(SND_GAMEOVER);
               playsound(SND_GAMEOVER);
               playsound(SND_GAMEOVER);
-              /* MIX_PlayChannel(CHAN_THRUST,
-                 sounds[SND_GAMEOVER], 0); */
             }
 #endif
             player_die_timer = 100;
@@ -2182,7 +2174,7 @@ void setup(int argc, char *argv[])
 
   if (!fullscreen)
   {
-    set_vid_mode(0);
+    set_vid_mode(SDL_WINDOW_RESIZABLE);
 
     if (screen == NULL)
     {
@@ -2270,9 +2262,17 @@ void setup(int argc, char *argv[])
       }
     }
 
-/*
- * FIXME
-    game_music = MIX_LoadMUS(mus_game_name);
+    track_thrust = MIX_CreateTrack(mixer);
+    if (track_thrust == NULL) {
+      fprintf(stderr,
+              "\nError: I could not create a track for thrust.\n"
+              "The Simple DirectMedia error that occured was:\n"
+              "%s\n", SDL_GetError());
+      exit(1);
+    }
+    MIX_SetTrackAudio(track_thrust, sounds[SND_THRUST]);
+
+    game_music = MIX_LoadAudio(mixer, mus_game_name, true);
     if (game_music == NULL)
     {
       fprintf(stderr,
@@ -2282,7 +2282,27 @@ void setup(int argc, char *argv[])
               "%s\n\n", mus_game_name, SDL_GetError());
       exit(1);
     }
-*/
+
+    track_music = MIX_CreateTrack(mixer);
+    if (track_music == NULL) {
+      fprintf(stderr,
+              "\nError: I could not create a track for music.\n"
+              "The Simple DirectMedia error that occured was:\n"
+              "%s\n", SDL_GetError());
+      exit(1);
+    }
+    MIX_SetTrackAudio(track_music, game_music);
+
+
+    mix_opts_forever = SDL_CreateProperties();
+    if (!mix_opts_forever) {
+      fprintf(stderr,
+              "\nError: I could not create a properties.\n"
+              "The Simple DirectMedia error that occured was:\n"
+              "%s\n", SDL_GetError());
+      exit(1);
+    }
+    SDL_SetNumberProperty(mix_opts_forever, MIX_PROP_PLAY_LOOPS_NUMBER, -1 /* forever */);
   }
 #endif
 
@@ -2642,7 +2662,7 @@ void putpixel(SDL_Surface *surface, int x, int y, Uint8 r, Uint8 g, Uint8 b)
 
   if (x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT)
   {
-    SDL_WriteSurfacePixelFloat(surface, x, y, r, g, b, SDL_ALPHA_OPAQUE);
+    SDL_WriteSurfacePixelFloat(surface, x, y, r / 255.0, g / 255.0, b / 255.0, SDL_ALPHA_OPAQUE);
   }
 }
 
@@ -2805,21 +2825,9 @@ void draw_asteroid(int size, int x, int y, int angle, shape_type *shape)
 void playsound(int snd)
 {
 #ifndef NOSOUND
-  int which;
-  int i;
-#endif
-
-#ifndef NOSOUND
   if (use_sound)
   {
-    which = (rand() % 3) + CHAN_THRUST;
-    for (i = CHAN_THRUST; i < 4; i++)
-    {
-      if (!MIX_Playing(i))
-        which = i;
-    }
-
-    MIX_PlayChannel(which, sounds[snd], 0);
+    MIX_PlayAudio(mixer, sounds[snd]);
   }
 #endif
 }
@@ -3007,7 +3015,10 @@ void set_vid_mode(unsigned flags)
 
   snprintf(str, sizeof(str), "Vectorids %s", VER_VERSION);
   window = SDL_CreateWindow(str, WIDTH, HEIGHT, flags);
+  SDL_SetWindowMinimumSize(window, WIDTH, HEIGHT);
+
   renderer = SDL_CreateRenderer(window, NULL);
+  SDL_SetRenderLogicalPresentation(renderer, WIDTH, HEIGHT, SDL_LOGICAL_PRESENTATION_LETTERBOX);
   screen = SDL_CreateRGBSurface(0, WIDTH, HEIGHT, 32,
                                 0x00FF0000,
                                 0x0000FF00, 0x000000FF, 0xFF000000);
@@ -3015,6 +3026,8 @@ void set_vid_mode(unsigned flags)
                                     SDL_PIXELFORMAT_ARGB8888,
                                     SDL_TEXTUREACCESS_STREAMING,
                                     WIDTH, HEIGHT);
+  SDL_SetTextureScaleMode(screenTexture, SDL_SCALEMODE_NEAREST);
+
 }
 
 
