@@ -6,8 +6,10 @@
 # bill@newbreedsoftware.com
 # https://www.newbreedsoftware.com/vectoroids/
 
-# November 30, 2001 - December 24, 2026
+# November 30, 2001 - December 25, 2026
 
+VER_VERSION=1.2.0
+VER_DATE=$(shell date +"%Y.%m.%d")
 
 PREFIX=/usr/local
 MAN_PREFIX=$(PREFIX)
@@ -22,14 +24,18 @@ MIXER=-lSDL3_mixer
 
 CFLAGS=-Wall -Wno-long-long -pedantic -std=c99 -O2 \
 	$(shell pkg-config sdl --cflags) -D$(NOSOUNDFLAG) \
-	-DDATA_PREFIX=\"$(DATA_PREFIX)\" -DJOY_$(JOY) -D$(TARGET_DEF)
+	-DDATA_PREFIX=\"$(DATA_PREFIX)\" -DJOY_$(JOY) -D$(TARGET_DEF) \
+	-DVER_VERSION=\"$(VER_VERSION)\" \
+	-DVER_DATE=\"$(VER_DATE)\"
 
-
+.PHONY: all
 all:	vectoroids
 
+.PHONY: nosound
 nosound:
 	make vectoroids MIXER= NOSOUNDFLAG=NOSOUND
 
+.PHONY: install
 install:
 	install -d $(DATA_PREFIX)
 	cp -R data/* $(DATA_PREFIX)
@@ -40,14 +46,31 @@ install:
 	cp vectoroids.6 $(MAN_PREFIX)/man/man6/
 	chmod a+rx,g-w,o-w $(MAN_PREFIX)/man/man6/vectoroids.6
 
-
+.PHONY: clean
 clean:
 	-rm vectoroids
 	-rm *.o
 
+.PHONE: releaseclean
+releaseclean:
+	rm -r build/vectoroids-$(VER_VERSION)
+
+.PHONY: releasedir
+releasedir: build/vectoroids-$(VER_VERSION)
+
+build/vectoroids-$(VER_VERSION):
+	mkdir -p build/vectoroids-$(VER_VERSION)
+	@find . -follow \
+             \( -wholename '*/.git' -o -name .gitignore -o -name 'vectoroids.o' -o -name 'build' -o -name '*~' \) \
+             -prune -o -type f -exec cp --parents -vdp \{\} build/vectoroids-$(VER_VERSION)/ \;
+
+.PHONY: release
+release:	releasedir
+	cd build ; tar -czf vectoroids-$(VER_VERSION).tar.gz vectoroids-$(VER_VERSION)
 
 vectoroids:	vectoroids.o
 	$(CC) $(CFLAGS) vectoroids.o -o vectoroids $(SDL_LIB)
 
 
 vectoroids.o:	vectoroids.c
+

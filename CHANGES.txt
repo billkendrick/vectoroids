@@ -4,7 +4,7 @@ by Bill Kendrick
 bill@newbreedsoftware.com
 https://www.newbreedsoftware.com/vectoroids/
 
-December 24, 2026
+December 25, 2026
 
 Version 1.2.0
 
@@ -14,6 +14,10 @@ Version 1.2.0
     (For https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1158455)
 
   * Dropped "embedded" version
+
+  * Added "release" Makefile target, to build a tarball
+
+  * Moved version & date from `vectoroids.c` to Makefile
 
 2025.01.30 (1.1.3)
   * Better drop-shadow effect on the vector lines

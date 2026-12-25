@@ -1,7 +1,5 @@
 TODO for Vectoroids
-2025-03-02
+2026-12-25
 
- * Move VERSION/etc. out of vectoroids.c and into Makefile
- * Add Makefile target to build a release
-   + Make sure to avoid including .git folder <d'oh!>
+ * TBD
 

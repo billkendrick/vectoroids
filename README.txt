@@ -6,7 +6,7 @@ by Bill Kendrick
 bill@newbreedsoftware.com
 https://www.newbreedsoftware.com/vectoroids/
 
-November 30, 2001 - December 24, 2026
+November 30, 2001 - December 25, 2026
 
 Version 1.2.0
 

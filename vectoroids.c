@@ -8,11 +8,9 @@
   bill@newbreedsoftware.com
   https://www.newbreedsoftware.com/vectoroids/
   
-  November 30, 2001 - December 24, 2026
+  November 30, 2001 - December 25, 2026
 */
 
-#define VER_VERSION "1.2.0"
-#define VER_DATE "2026.12.24"
 #define STATE_FORMAT_VERSION "2025.01.24"
 
 
