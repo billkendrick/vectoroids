@@ -164,7 +164,7 @@ SDL_Texture *screenTexture;
 MIX_Mixer *mixer;
 MIX_Audio *sounds[NUM_SOUNDS];
 MIX_Track *track_thrust;
-MIX_Audio *game_music; // FIXME
+MIX_Audio *game_music;          // FIXME
 MIX_Track *track_music;
 #endif
 #ifdef JOY_YES
@@ -575,10 +575,13 @@ void set_vid_mode(unsigned flags);
 void draw_centered_text(char *str, int y, int s, color_type c);
 
 
-SDL_Surface *SDL_CreateRGBSurface(Uint32 flags, int width, int height, int depth, Uint32 Rmask, Uint32 Gmask, Uint32 Bmask, Uint32 Amask)
+SDL_Surface *SDL_CreateRGBSurface(Uint32 flags, int width, int height,
+                                  int depth, Uint32 Rmask, Uint32 Gmask,
+                                  Uint32 Bmask, Uint32 Amask)
 {
-    return SDL_CreateSurface(width, height,
-            SDL_GetPixelFormatForMasks(depth, Rmask, Gmask, Bmask, Amask));
+  return SDL_CreateSurface(width, height,
+                           SDL_GetPixelFormatForMasks(depth, Rmask, Gmask,
+                                                      Bmask, Amask));
 }
 
 
@@ -1166,7 +1169,8 @@ int game(void)
 #ifndef NOSOUND
   if (use_sound)
   {
-    if (!MIX_TrackPlaying(track_music)) {
+    if (!MIX_TrackPlaying(track_music))
+    {
       MIX_SetTrackAudio(track_music, game_music);
       MIX_PlayTrack(track_music, mix_opts_forever);
     }
@@ -2263,7 +2267,8 @@ void setup(int argc, char *argv[])
     }
 
     track_thrust = MIX_CreateTrack(mixer);
-    if (track_thrust == NULL) {
+    if (track_thrust == NULL)
+    {
       fprintf(stderr,
               "\nError: I could not create a track for thrust.\n"
               "The Simple DirectMedia error that occured was:\n"
@@ -2284,7 +2289,8 @@ void setup(int argc, char *argv[])
     }
 
     track_music = MIX_CreateTrack(mixer);
-    if (track_music == NULL) {
+    if (track_music == NULL)
+    {
       fprintf(stderr,
               "\nError: I could not create a track for music.\n"
               "The Simple DirectMedia error that occured was:\n"
@@ -2295,14 +2301,16 @@ void setup(int argc, char *argv[])
 
 
     mix_opts_forever = SDL_CreateProperties();
-    if (!mix_opts_forever) {
+    if (!mix_opts_forever)
+    {
       fprintf(stderr,
               "\nError: I could not create a properties.\n"
               "The Simple DirectMedia error that occured was:\n"
               "%s\n", SDL_GetError());
       exit(1);
     }
-    SDL_SetNumberProperty(mix_opts_forever, MIX_PROP_PLAY_LOOPS_NUMBER, -1 /* forever */);
+    SDL_SetNumberProperty(mix_opts_forever, MIX_PROP_PLAY_LOOPS_NUMBER,
+                          -1 /* forever */ );
   }
 #endif
 
@@ -2662,7 +2670,8 @@ void putpixel(SDL_Surface *surface, int x, int y, Uint8 r, Uint8 g, Uint8 b)
 
   if (x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT)
   {
-    SDL_WriteSurfacePixelFloat(surface, x, y, r / 255.0, g / 255.0, b / 255.0, SDL_ALPHA_OPAQUE);
+    SDL_WriteSurfacePixelFloat(surface, x, y, r / 255.0, g / 255.0, b / 255.0,
+                               SDL_ALPHA_OPAQUE);
   }
 }
 
@@ -3018,14 +3027,14 @@ void set_vid_mode(unsigned flags)
   SDL_SetWindowMinimumSize(window, WIDTH, HEIGHT);
 
   renderer = SDL_CreateRenderer(window, NULL);
-  SDL_SetRenderLogicalPresentation(renderer, WIDTH, HEIGHT, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-  screen = SDL_CreateRGBSurface(0, WIDTH, HEIGHT, 32,
-                                0x00FF0000,
-                                0x0000FF00, 0x000000FF, 0xFF000000);
-  screenTexture = SDL_CreateTexture(renderer,
-                                    SDL_PIXELFORMAT_ARGB8888,
-                                    SDL_TEXTUREACCESS_STREAMING,
-                                    WIDTH, HEIGHT);
+  SDL_SetRenderLogicalPresentation(renderer, WIDTH, HEIGHT,
+                                   SDL_LOGICAL_PRESENTATION_LETTERBOX);
+  screen =
+    SDL_CreateRGBSurface(0, WIDTH, HEIGHT, 32, 0x00FF0000, 0x0000FF00,
+                         0x000000FF, 0xFF000000);
+  screenTexture =
+    SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+                      SDL_TEXTUREACCESS_STREAMING, WIDTH, HEIGHT);
   SDL_SetTextureScaleMode(screenTexture, SDL_SCALEMODE_NEAREST);
 
 }
